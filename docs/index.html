@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XAUUSD Gold Lot Size, Pip Value & Session Volatility Calculator — LunqFX</title>
+  <meta name="description" content="Free client-side XAUUSD (Gold) position size calculator, pip value converter (2-digit and 3-digit brokers), margin check, and live GMT Gold session volatility clock for MT4 and MT5 traders." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root{
+      --bg:#F4F6F8;
+      --surface:#FFFFFF;
+      --surface-dark:#0D0F12;
+      --surface-dark-2:#15181E;
+      --text:#0D0F12;
+      --muted:#5B6472;
+      --border:rgba(13,15,18,0.08);
+      --em:#10B981;
+      --em-dark:#059669;
+      --em-soft:rgba(16,185,129,0.10);
+      --amber:#B45309;
+      --amber-soft:rgba(217,119,6,0.12);
+      --red:#DC2626;
+      --red-soft:rgba(220,38,38,0.10);
+      --shadow:0 12px 32px rgba(13,15,18,0.06),0 1px 2px rgba(13,15,18,0.04);
+      --mono:'JetBrains Mono',monospace;
+      --sans:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{
+      font-family:var(--sans);
+      color:var(--text);
+      background:
+        radial-gradient(circle at 90% 4%, rgba(16,185,129,0.09), transparent 36%),
+        radial-gradient(circle at 8% 20%, rgba(217,119,6,0.06), transparent 32%),
+        var(--bg);
+      min-height:100vh;
+      line-height:1.5;
+      padding:24px 16px 48px;
+    }
+    .wrap{max-width:1120px;margin:0 auto}
+    .topbar{
+      display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+      background:var(--surface);border:1px solid var(--border);border-radius:16px;
+      padding:14px 20px;box-shadow:var(--shadow);margin-bottom:20px;
+    }
+    .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text)}
+    .brand svg{width:24px;height:24px}
+    .brand-word{font-size:19px;font-weight:800;letter-spacing:-0.04em}
+    .brand-tag{font-family:var(--mono);font-size:11px;color:var(--muted);padding-left:10px;border-left:1px solid var(--border)}
+    .pill{
+      display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;
+      font-family:var(--mono);font-size:11px;font-weight:600;
+      background:var(--em-soft);color:var(--em-dark);border:1px solid rgba(16,185,129,0.22);
+    }
+    .pill .dot{width:7px;height:7px;border-radius:50%;background:var(--em)}
+    .hero{
+      background:var(--surface);border:1px solid var(--border);border-radius:20px;
+      padding:28px;box-shadow:var(--shadow);margin-bottom:20px;
+      display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;
+    }
+    .hero h1{font-size:34px;font-weight:800;letter-spacing:-0.03em;line-height:1.12;margin:10px 0 8px}
+    .hero h1 span{color:var(--em-dark)}
+    .hero p{color:var(--muted);max-width:660px;font-size:14.5px}
+    .btn{
+      display:inline-flex;align-items:center;justify-content:center;gap:8px;
+      padding:11px 16px;border-radius:11px;font-size:13px;font-weight:600;
+      text-decoration:none;cursor:pointer;border:1px solid transparent;transition:all .15s ease;
+    }
+    .btn-dark{background:var(--surface-dark);color:#FFF}
+    .btn-dark:hover{background:#1F242D}
+    .btn-light{background:var(--surface);color:var(--text);border-color:var(--border)}
+    .btn-light:hover{background:#EEF1F5}
+
+    .main-grid{display:grid;grid-template-columns:1.05fr 0.95fr;gap:18px;margin-bottom:18px}
+    @media(max-width:900px){.main-grid{grid-template-columns:1fr}}
+
+    .card{
+      background:var(--surface);border:1px solid var(--border);border-radius:18px;
+      padding:22px;box-shadow:var(--shadow);
+    }
+    .card h2{font-size:17px;font-weight:700;letter-spacing:-0.02em;margin-bottom:4px}
+    .card .sub{font-size:13px;color:var(--muted);margin-bottom:16px}
+
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    @media(max-width:560px){.form-grid{grid-template-columns:1fr}}
+    .field label{
+      display:block;font-family:var(--mono);font-size:11px;font-weight:600;
+      color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;
+    }
+    .field input,.field select{
+      width:100%;padding:10px 12px;border-radius:11px;border:1px solid var(--border);
+      background:#F8FAFC;font-family:var(--mono);font-size:14px;font-weight:600;color:var(--text);
+      outline:none;transition:border-color .15s ease;
+    }
+    .field input:focus,.field select:focus{border-color:var(--em-dark);background:#FFF}
+
+    .preset-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+    .chip{
+      padding:6px 11px;border-radius:9px;border:1px solid var(--border);background:#F8FAFC;
+      font-family:var(--mono);font-size:11.5px;font-weight:600;color:var(--text);cursor:pointer;
+    }
+    .chip:hover{background:#ECFDF5;border-color:rgba(16,185,129,0.35);color:var(--em-dark)}
+
+    .kpi-stack{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+    @media(max-width:560px){.kpi-stack{grid-template-columns:1fr}}
+    .kpi{
+      border-radius:15px;padding:16px;border:1px solid var(--border);background:#F8FAFC;
+    }
+    .kpi.dark{background:var(--surface-dark);color:#FFF;border-color:#0D0F12}
+    .kpi.em{background:linear-gradient(145deg,#ECFDF5,#FFFFFF);border-color:rgba(16,185,129,0.28)}
+    .kpi-label{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted)}
+    .kpi.dark .kpi-label{color:#9CA3AF}
+    .kpi-val{font-family:var(--mono);font-size:27px;font-weight:700;letter-spacing:-0.03em;margin:4px 0 2px}
+    .kpi.dark .kpi-val{color:#34D399}
+    .kpi-sub{font-size:12px;color:var(--muted)}
+    .kpi.dark .kpi-sub{color:#A1A9B7}
+
+    .metric-list{display:flex;flex-direction:column;gap:8px}
+    .mrow{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;
+      padding:10px 13px;border-radius:11px;border:1px solid var(--border);background:#F8FAFC;font-size:13px;
+    }
+    .mrow strong{font-family:var(--mono);font-size:12.5px}
+    .badge{
+      font-family:var(--mono);font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;
+      white-space:nowrap;
+    }
+    .badge.ok{background:var(--em-soft);color:var(--em-dark);border:1px solid rgba(16,185,129,0.25)}
+    .badge.warn{background:var(--amber-soft);color:var(--amber);border:1px solid rgba(217,119,6,0.28)}
+    .badge.bad{background:var(--red-soft);color:var(--red);border:1px solid rgba(220,38,38,0.28)}
+
+    .session-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:12px}
+    @media(max-width:960px){.session-grid{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:520px){.session-grid{grid-template-columns:1fr}}
+    .sess{
+      border-radius:14px;padding:14px;border:1px solid var(--border);background:#F8FAFC;
+      transition:all .15s ease;
+    }
+    .sess.active{
+      background:var(--surface-dark);color:#FFF;border-color:var(--em);
+      box-shadow:0 8px 22px rgba(16,185,129,0.16);
+    }
+    .sess .s-time{font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:4px}
+    .sess.active .s-time{color:#34D399}
+    .sess .s-name{font-size:13.5px;font-weight:700;margin-bottom:4px}
+    .sess .s-meta{font-size:11.5px;color:var(--muted);line-height:1.4}
+    .sess.active .s-meta{color:#CBD5E1}
+
+    table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+    th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border)}
+    th{font-family:var(--mono);font-size:11px;text-transform:uppercase;color:var(--muted);background:#F8FAFC}
+    td{font-family:var(--mono);font-size:12.5px}
+
+    .cta-dark{
+      margin-top:18px;background:var(--surface-dark);color:#FFF;border-radius:20px;padding:24px;
+      border:1px solid #1E242E;box-shadow:var(--shadow);
+    }
+    .cta-dark h2{font-size:20px;font-weight:800;letter-spacing:-0.02em;margin-bottom:6px}
+    .cta-dark > p{color:#A1A9B7;font-size:13.5px;margin-bottom:16px;max-width:740px}
+    .cta-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    @media(max-width:820px){.cta-cards{grid-template-columns:1fr}}
+    .cta-item{
+      background:var(--surface-dark-2);border:1px solid rgba(255,255,255,0.08);
+      border-radius:14px;padding:16px;text-decoration:none;color:#FFF;display:block;
+      transition:border-color .15s ease,transform .15s ease;
+    }
+    .cta-item:hover{border-color:rgba(16,185,129,0.55);transform:translateY(-2px)}
+    .cta-kicker{font-family:var(--mono);font-size:10.5px;color:#34D399;text-transform:uppercase;letter-spacing:0.06em}
+    .cta-item h3{font-size:15px;font-weight:700;margin:4px 0}
+    .cta-item p{font-size:12.5px;color:#A1A9B7;line-height:1.45}
+
+    footer{
+      margin-top:20px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;
+      font-family:var(--mono);font-size:11px;color:var(--muted);
+    }
+    footer a{color:var(--text);text-decoration:none;font-weight:600}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="https://lunqfx.com?utm_source=github&utm_medium=gh_pages&utm_campaign=xauusd-toolkit" target="_blank" rel="noopener">
+        <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M16 14L31 29V55C31 66.0457 39.9543 75 51 75C57.6 75 63.45 71.8 67.1 66.85L77.8 77.55C71.25 85.15 61.65 90 51 90C31.67 90 16 74.33 16 55V14Z" fill="#0D0F12"/>
+          <path d="M51 12C70.33 12 86 27.67 86 47C86 55.6 82.9 63.47 77.75 69.56L67.05 58.86C69.55 55.55 71 51.45 71 47C71 35.9543 62.0457 27 51 27C44.9 27 39.44 29.73 35.78 34.04L25.14 23.4C31.6 16.4 40.8 12 51 12Z" fill="#0D0F12"/>
+          <path d="M44 52H61L91 82H74L44 52Z" fill="#0D0F12"/>
+        </svg>
+        <span class="brand-word">lunqfx</span>
+        <span class="brand-tag">XAUUSD GOLD RISK &amp; VOLATILITY TOOLKIT</span>
+      </a>
+      <span class="pill"><span class="dot"></span> <span id="gmtClock">GMT --:--:--</span> · 100% Client-Side</span>
+    </header>
+
+    <section class="hero">
+      <div>
+        <span class="pill"><span class="dot"></span> XAUUSD LOT SIZE · PIP VALUE · 2-DIGIT / 3-DIGIT · GMT SESSION CLOCK</span>
+        <h1>XAUUSD Gold Position Size <span>&amp; Volatility Calculator.</span></h1>
+        <p>Calculate exact Gold (XAUUSD) lot size, pip value per $0.10 move, required margin, R-multiple targets, and FTMO 5% daily loss buffer in real time — built for MT4 and MT5 Gold traders.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-dark" href="https://github.com/LunqFX/xauusd-gold-trading-toolkit-mt4-mt5/releases" target="_blank" rel="noopener">Download MT4/MT5 HUD</a>
+        <a class="btn btn-light" href="https://github.com/LunqFX/xauusd-gold-trading-toolkit-mt4-mt5" target="_blank" rel="noopener">View Source</a>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <div class="card">
+        <h2>XAUUSD Trade Parameters</h2>
+        <p class="sub">Enter your account balance, fixed risk %, and Gold stop loss in dollars or pips.</p>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="balance">Account Balance (USD)</label>
+            <input id="balance" type="number" value="10000" min="100" step="500" />
+          </div>
+          <div class="field">
+            <label for="riskPct">Risk Per Trade (%)</label>
+            <input id="riskPct" type="number" value="1.0" min="0.1" max="10" step="0.1" />
+          </div>
+          <div class="field">
+            <label for="slMode">Stop Loss Unit</label>
+            <select id="slMode">
+              <option value="usd" selected>USD Move ($ / oz)</option>
+              <option value="pips">Gold Pips ($0.10)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="slValue">Stop Loss Distance</label>
+            <input id="slValue" type="number" value="6.50" min="0.1" step="0.5" />
+          </div>
+          <div class="field">
+            <label for="contractOz">Broker Contract Size</label>
+            <select id="contractOz">
+              <option value="100" selected>100 oz / Standard Lot</option>
+              <option value="10">10 oz / Mini Lot</option>
+              <option value="1">1 oz / Micro CFD</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="leverage">Account Leverage</label>
+            <select id="leverage">
+              <option value="30">1:30 (Prop Firm / EU)</option>
+              <option value="100" selected>1:100 (Standard)</option>
+              <option value="200">1:200</option>
+              <option value="500">1:500</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="goldPrice">Reference XAUUSD Price ($)</label>
+            <input id="goldPrice" type="number" value="2650" min="1000" step="10" />
+          </div>
+          <div class="field">
+            <label for="spreadPips">Broker Spread (Pips, $0.10)</label>
+            <input id="spreadPips" type="number" value="1.8" min="0" step="0.2" />
+          </div>
+        </div>
+
+        <div class="preset-row">
+          <button type="button" class="chip" data-bal="10000" data-risk="1.0" data-sl="6.5" data-lev="100">$10k · 1% · $6.50 SL</button>
+          <button type="button" class="chip" data-bal="100000" data-risk="0.5" data-sl="8.0" data-lev="30">FTMO $100k · 0.5% · $8 SL</button>
+          <button type="button" class="chip" data-bal="2500" data-risk="1.0" data-sl="5.0" data-lev="200">$2.5k Small · 1% · $5 SL</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Calculated Gold Position</h2>
+        <p class="sub">Normalized to standard 0.01 lot increments with live spread cost check.</p>
+
+        <div class="kpi-stack">
+          <div class="kpi dark">
+            <div class="kpi-label">Recommended Lot Size</div>
+            <div class="kpi-val" id="outLots">0.15</div>
+            <div class="kpi-sub" id="outOz">15.0 oz exposure</div>
+          </div>
+          <div class="kpi em">
+            <div class="kpi-label">Actual Risk Amount</div>
+            <div class="kpi-val" id="outRiskUsd">$97.50</div>
+            <div class="kpi-sub" id="outRiskPct">0.98% of account</div>
+          </div>
+        </div>
+
+        <div class="metric-list">
+          <div class="mrow">
+            <span>Pip Value (per $0.10 move)</span>
+            <strong id="outPipVal">$1.50 / pip</strong>
+          </div>
+          <div class="mrow">
+            <span>Stop Loss Distance</span>
+            <strong id="outSlSummary">$6.50 (65.0 pips)</strong>
+          </div>
+          <div class="mrow">
+            <span>Spread Cost / SL Ratio</span>
+            <span id="outSpreadBadge" class="badge ok">2.8% of SL ($2.70)</span>
+          </div>
+          <div class="mrow">
+            <span>Required Margin</span>
+            <strong id="outMargin">$397.50 (4.0% bal)</strong>
+          </div>
+          <div class="mrow">
+            <span>1R / 2R / 3R Profit Targets</span>
+            <strong id="outTargets">+$97 / +$195 / +$292</strong>
+          </div>
+          <div class="mrow">
+            <span>Prop 5% Daily Loss Buffer</span>
+            <span id="outPropBadge" class="badge ok">5 full stops ($500 cap)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:18px">
+      <h2>Live 24-Hour XAUUSD Gold Session Volatility Clock (GMT)</h2>
+      <p class="sub">Active trading window is highlighted automatically from your GMT clock. Rollover spreads widen sharply between 21:00 and 22:30 GMT.</p>
+      <div class="session-grid" id="sessionGrid">
+        <div class="sess" data-id="asia">
+          <div class="s-time">01:00 – 07:00 GMT</div>
+          <div class="s-name">Asian Consolidation</div>
+          <div class="s-meta">Avg H1 range: $4–$8. Tight ranges; ideal for marking prior session highs/lows.</div>
+        </div>
+        <div class="sess" data-id="london">
+          <div class="s-time">07:00 – 12:00 GMT</div>
+          <div class="s-name">London Session</div>
+          <div class="s-meta">Avg H1 range: $8–$15. Clean directional breakouts out of Asian compression.</div>
+        </div>
+        <div class="sess" data-id="overlap">
+          <div class="s-time">12:00 – 16:00 GMT</div>
+          <div class="s-name">London–NY Overlap</div>
+          <div class="s-meta">Avg H1 range: $12–$24. Peak Gold liquidity, tightest spreads, US macro releases.</div>
+        </div>
+        <div class="sess" data-id="ny">
+          <div class="s-time">16:00 – 21:00 GMT</div>
+          <div class="s-name">NY Afternoon</div>
+          <div class="s-meta">Avg H1 range: $5–$10. Cooling volatility; mean-reversion and late-session drift.</div>
+        </div>
+        <div class="sess" data-id="rollover">
+          <div class="s-time">21:00 – 01:00 GMT</div>
+          <div class="s-name">Rollover Danger Zone</div>
+          <div class="s-meta">Spreads widen 3x–10x on XAUUSD. Avoid tight stops and market entries here.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>XAUUSD Pip &amp; Point Reference (2-Digit vs 3-Digit Brokers)</h2>
+      <p class="sub">Standard 100 oz MT4/MT5 Gold contract quick lookup to avoid 10x stop-loss sizing errors across brokers.</p>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Price Move (USD)</th>
+              <th>Gold Pips ($0.10)</th>
+              <th>2-Digit Points (0.01)</th>
+              <th>3-Digit Points (0.001)</th>
+              <th>P&amp;L at 0.01 Lot</th>
+              <th>P&amp;L at 0.10 Lot</th>
+              <th>P&amp;L at 1.00 Lot</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>$0.10</td><td>1.0 pip</td><td>10 pts</td><td>100 pts</td><td>$0.10</td><td>$1.00</td><td>$10.00</td></tr>
+            <tr><td>$1.00</td><td>10.0 pips</td><td>100 pts</td><td>1,000 pts</td><td>$1.00</td><td>$10.00</td><td>$100.00</td></tr>
+            <tr><td>$5.00</td><td>50.0 pips</td><td>500 pts</td><td>5,000 pts</td><td>$5.00</td><td>$50.00</td><td>$500.00</td></tr>
+            <tr><td>$10.00</td><td>100.0 pips</td><td>1,000 pts</td><td>10,000 pts</td><td>$10.00</td><td>$100.00</td><td>$1,000.00</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <section class="cta-dark">
+      <h2>Gold Tools Built on Closed Candles and Hard Stop Losses</h2>
+      <p>Pair clean XAUUSD position sizing with non-repainting Gold structure and volatility tools from LunqFX — backed by a 14-day Demo &amp; Strategy Tester Guarantee.</p>
+      <div class="cta-cards">
+        <a class="cta-item" href="https://lunqfx.com/free-indicators/gold-levels?utm_source=github&utm_medium=gh_pages&utm_campaign=xauusd-toolkit" target="_blank" rel="noopener">
+          <div class="cta-kicker">Free MT4 / MT5 Indicator</div>
+          <h3>Gold Levels (XAUUSD)</h3>
+          <p>Automatic key session levels and institutional Gold price zones — free download on lunqfx.com.</p>
+        </a>
+        <a class="cta-item" href="https://lunqfx.com?utm_source=github&utm_medium=gh_pages&utm_campaign=xauusd-toolkit" target="_blank" rel="noopener">
+          <div class="cta-kicker">Multi-Market PF 2.36</div>
+          <h3>KINETIC Indicator &amp; EA</h3>
+          <p>Volatility expansion breakouts across Gold, Indices, and Forex (59.5% WR across 6 markets, fixed SL).</p>
+        </a>
+        <a class="cta-item" href="https://lunqfx.com/all-access?utm_source=github&utm_medium=gh_pages&utm_campaign=xauusd-toolkit" target="_blank" rel="noopener">
+          <div class="cta-kicker">Full MT4 / MT5 Suite</div>
+          <h3>AURUM &amp; All Access</h3>
+          <p>Complete XAUUSD and multi-market execution stack with closed-candle signals and 30-day 100% upgrade credit.</p>
+        </a>
+      </div>
+    </section>
+
+    <footer>
+      <span>© 2026 LunqFX · Open-Source MIT License · 100% Client-Side XAUUSD Math</span>
+      <span>
+        <a href="https://lunqfx.github.io/ftmo-prop-firm-risk-calculator-mt4-mt5/" target="_blank" rel="noopener">FTMO Risk Simulator</a> ·
+        <a href="https://lunqfx.github.io/mt4-mt5-backtest-report-analyzer/" target="_blank" rel="noopener">MT4/MT5 Report Analyzer</a> ·
+        <a href="https://lunqfx.com?utm_source=github&utm_medium=gh_pages_footer&utm_campaign=xauusd-toolkit" target="_blank" rel="noopener">lunqfx.com</a>
+      </span>
+    </footer>
+  </div>
+
+  <script>
+    const els = {
+      balance: document.getElementById('balance'),
+      riskPct: document.getElementById('riskPct'),
+      slMode: document.getElementById('slMode'),
+      slValue: document.getElementById('slValue'),
+      contractOz: document.getElementById('contractOz'),
+      leverage: document.getElementById('leverage'),
+      goldPrice: document.getElementById('goldPrice'),
+      spreadPips: document.getElementById('spreadPips')
+    };
+
+    function recalc() {
+      const bal = Math.max(100, parseFloat(els.balance.value) || 10000);
+      const riskPct = Math.max(0.05, parseFloat(els.riskPct.value) || 1.0);
+      const slRaw = Math.max(0.1, parseFloat(els.slValue.value) || 6.5);
+      const slUsd = els.slMode.value === 'pips' ? slRaw * 0.10 : slRaw;
+      const slPips = slUsd * 10;
+      const oz = parseFloat(els.contractOz.value) || 100;
+      const lev = parseFloat(els.leverage.value) || 100;
+      const price = Math.max(100, parseFloat(els.goldPrice.value) || 2650);
+      const sprPips = Math.max(0, parseFloat(els.spreadPips.value) || 0);
+
+      const targetRiskUsd = bal * (riskPct / 100);
+      const lossPerLot = slUsd * oz;
+      const rawLots = lossPerLot > 0 ? targetRiskUsd / lossPerLot : 0;
+      const lots = Math.max(0.01, Math.floor(rawLots * 100) / 100);
+      const actualRisk = lots * lossPerLot;
+      const actualRiskPct = (actualRisk / bal) * 100;
+      const pipVal = lots * oz * 0.10;
+      const margin = (lots * oz * price) / lev;
+      const marginPct = (margin / bal) * 100;
+      const spreadUsd = pipVal * sprPips;
+      const spreadRatio = slPips > 0 ? (sprPips / slPips) * 100 : 0;
+      const dailyCap = bal * 0.05;
+      const stopsBeforeDaily = actualRisk > 0 ? Math.floor(dailyCap / actualRisk) : 0;
+
+      document.getElementById('outLots').textContent = lots.toFixed(2);
+      document.getElementById('outOz').textContent = `${(lots * oz).toFixed(1)} oz gold exposure`;
+      document.getElementById('outRiskUsd').textContent = `$${actualRisk.toFixed(2)}`;
+      document.getElementById('outRiskPct').textContent = `${actualRiskPct.toFixed(2)}% of $${bal.toLocaleString()}`;
+      document.getElementById('outPipVal').textContent = `$${pipVal.toFixed(2)} / pip ($${(pipVal * 10).toFixed(2)} / $1 move)`;
+      document.getElementById('outSlSummary').textContent = `$${slUsd.toFixed(2)} (${slPips.toFixed(1)} pips)`;
+      document.getElementById('outMargin').textContent = `$${margin.toFixed(2)} (${marginPct.toFixed(1)}% bal)`;
+      document.getElementById('outTargets').textContent = `+$${actualRisk.toFixed(0)} / +$${(actualRisk * 2).toFixed(0)} / +$${(actualRisk * 3).toFixed(0)}`;
+
+      const sprBadge = document.getElementById('outSpreadBadge');
+      sprBadge.textContent = `${spreadRatio.toFixed(1)}% of SL ($${spreadUsd.toFixed(2)})`;
+      sprBadge.className = 'badge ' + (spreadRatio <= 6 ? 'ok' : spreadRatio <= 12 ? 'warn' : 'bad');
+
+      const propBadge = document.getElementById('outPropBadge');
+      propBadge.textContent = `${stopsBeforeDaily} full stops ($${dailyCap.toLocaleString()} cap)`;
+      propBadge.className = 'badge ' + (stopsBeforeDaily >= 4 ? 'ok' : stopsBeforeDaily >= 2 ? 'warn' : 'bad');
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const h = now.getUTCHours();
+      const m = String(now.getUTCMinutes()).padStart(2, '0');
+      const s = String(now.getUTCSeconds()).padStart(2, '0');
+      document.getElementById('gmtClock').textContent = `GMT ${String(h).padStart(2, '0')}:${m}:${s}`;
+
+      let activeId = 'ny';
+      if (h >= 21 || h < 1) activeId = 'rollover';
+      else if (h >= 1 && h < 7) activeId = 'asia';
+      else if (h >= 7 && h < 12) activeId = 'london';
+      else if (h >= 12 && h < 16) activeId = 'overlap';
+
+      document.querySelectorAll('#sessionGrid .sess').forEach(el => {
+        el.classList.toggle('active', el.dataset.id === activeId);
+      });
+    }
+
+    Object.values(els).forEach(el => el.addEventListener('input', recalc));
+    els.slMode.addEventListener('change', () => {
+      const cur = parseFloat(els.slValue.value) || 6.5;
+      els.slValue.value = els.slMode.value === 'pips' ? (cur * 10).toFixed(0) : (cur / 10).toFixed(2);
+      recalc();
+    });
+
+    document.querySelectorAll('.chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        els.balance.value = btn.dataset.bal;
+        els.riskPct.value = btn.dataset.risk;
+        els.slMode.value = 'usd';
+        els.slValue.value = btn.dataset.sl;
+        els.leverage.value = btn.dataset.lev;
+        recalc();
+      });
+    });
+
+    recalc();
+    updateClock();
+    setInterval(updateClock, 1000);
+  </script>
+</body>
+</html>
